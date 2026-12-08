@@ -12,7 +12,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { boardIssue, buildBoard, dataScript, parseSnapshot } from './lib/model.ts';
+import { boardFileRows, boardIssue, buildBoard, dataScript, parseSnapshot } from './lib/model.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -48,7 +48,7 @@ if (issue !== null) {
 }
 
 mkdirSync(out, { recursive: true });
-writeFileSync(join(out, 'board.json'), `${JSON.stringify({ rows: board })}\n`);
+writeFileSync(join(out, 'board.json'), `${JSON.stringify({ rows: boardFileRows(board) })}\n`);
 writeFileSync(join(out, 'data.js'), dataScript(data));
 
 /** Copy one directory's regular files into `to`, skipping names that start with a dot. */
@@ -84,7 +84,10 @@ const dossier = buildDossier(out, { text_max_bytes: TEXT_MAX_BYTES, screenshots:
 writeFileSync(join(out, 'dossier.json'), dossier);
 
 const f = data.funnel;
+const tw = data.tournament;
+const winnerRow = tw.models.find((m) => m.id === tw.winner_id)!;
 process.stdout.write(
   `launchscope: ${f.universe} protocols scanned, ${f.no_token} record no token, ${f.candidates} launch candidates ranked (${f.watchlist_covered}/${snapshot.watchlist.length} watchlist), ${data.live.length} trading protocols set aside\n` +
+    `launchscope: tournament winner ${tw.winner_id} (${tw.winner_name}): blind leave-one-out median error ${winnerRow.median_factor_error}x, ${winnerRow.within_10x_pct}% within 10x, bias ${winnerRow.bias_factor}x${winnerRow.beta !== null ? `, size-curve slope ${winnerRow.beta}` : ''}${tw.dropped_components.length > 0 ? `; ablation dropped: ${tw.dropped_components.join(', ')}` : '; ablation dropped nothing'}\n` +
     `launchscope: wrote ${join(out, 'board.json')} (${board.length} rows), ${join(out, 'data.js')}, ${join(out, 'dashboard')}, ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')} (${dossier.length} bytes)\n`,
 );
